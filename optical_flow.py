@@ -33,7 +33,7 @@ def labeled_panels(original, visualization):
     return combined
 
 
-def process_video(path, display=True):
+def process_video(path, display=True, *, output_dir=None):
     if not path.is_file():
         raise ValueError(f"Video file does not exist: {path}")
     capture = cv2.VideoCapture(str(path))
@@ -54,7 +54,8 @@ def process_video(path, display=True):
             raise ValueError("MP4 output requires an even frame height; this video's height is odd.")
         count = capture.get(cv2.CAP_PROP_FRAME_COUNT)
         # Anchor outputs to the project, regardless of the working directory.
-        results = Path(__file__).resolve().parent / "results"
+        results = (Path(__file__).resolve().parent / "results"
+                   if output_dir is None else Path(output_dir))
         results.mkdir(parents=True, exist_ok=True)
         output = results / f"{path.stem}_optical_flow.mp4"
         if path.resolve() == output.resolve():

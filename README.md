@@ -6,11 +6,64 @@ This assignment explores motion estimation using Python and OpenCV. Part 1 uses
 dense Farneback optical flow without machine learning or deep learning. Provide
 two videos, each containing at least 30 seconds of motion.
 
+## Interactive Streamlit website
+
+In the repository root, using Python 3.12:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Open the local URL printed by Streamlit. Select a section to compare the original
+videos and saved HSV flow, inspect Lucas–Kanade tracks, or explore planar
+homography errors and independent validation. The website reads the original
+inputs and saved outputs directly and offers downloads. Optional MP4 processing
+runs only when requested, uses the first eight seconds at 15 FPS within 640 × 480,
+and writes to a temporary directory.
+
+### Deploy on Streamlit Community Cloud
+
+1. Commit and push the website files and any assignment output revisions you want
+   included on GitHub.
+2. Sign in at [Streamlit Community Cloud](https://share.streamlit.io/) with GitHub
+   access to the repository. Choose **Create app** and **Yup, I have an app**.
+3. Set **Repository** to `harshitjain25/csc8830-assignment6`, **Branch** to `main`,
+   and **Main file path** to `app.py`.
+4. In **Advanced settings**, choose Python **3.12**. Choose an available subdomain
+   if desired, then click **Deploy**.
+5. Confirm the app is public in its sharing settings. Open the assigned
+   `streamlit.app` URL in a private browser window and check all three sections,
+   playback, and downloads before sharing it.
+
+### Website media and runtime
+
+- The original videos in `videos/` are H.264 MP4 files. The two processed
+  files in `web_media/` are compressed H.264 copies of the full-length saved
+  comparisons from commit `0ec955d`. The originals used to create these copies
+  are MPEG-4 Part 2 files in `results/` at that commit. If replacing the playback
+  copies, use the complete corresponding comparisons and encode with H.264,
+  `yuv420p`, and MP4 fast start.
+- Both new playback files are under GitHub's 50 MiB warning threshold and 100 MiB
+  limit. The historical Video 2 comparison is already tracked on GitHub. Use the
+  compact playback files for the website when updating the demo.
+- Community Cloud installs headless OpenCV and the packaged FFmpeg executable.
+  The app loads only the selected section, resizes large planar previews, and
+  keeps the full-resolution PNGs available for download.
+
+[Community Cloud deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) ·
+[Community Cloud resource limits](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app#resource-limits) ·
+[GitHub file size limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
+
 ## Current folder structure
 
 ```text
 csc8830-assignment6/
 ├── README.md
+├── app.py                   # Streamlit website
+├── web_media/               # Browser-compatible flow comparisons
 ├── requirements.txt
 ├── .gitignore
 ├── optical_flow.py
@@ -28,14 +81,21 @@ csc8830-assignment6/
 Open a terminal in the project folder, then run:
 
 ```bash
-python3 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Dependencies: `opencv-python`, `numpy`, and `matplotlib`. Optical flow uses OpenCV
-and NumPy; Matplotlib is available for assignment figures. Run `deactivate` to
-leave the virtual environment.
+The shared requirements install headless OpenCV for the website and the
+command-line `--no-display` mode. To run the desktop OpenCV preview or select
+planar points interactively, switch to desktop OpenCV in this separate environment:
+
+```bash
+python -m pip uninstall -y opencv-python-headless
+python -m pip install opencv-python
+```
+
+Run `deactivate` to leave the virtual environment.
 
 ## Run optical flow
 
@@ -60,9 +120,10 @@ python optical_flow.py videos/video1.mp4 --no-display
 
 Consecutive frames are converted to grayscale. Farneback estimates a motion
 vector at each pixel. The HSV visualization uses motion direction as hue,
-saturation 255, and normalized motion magnitude as value. Magnitude is normalized
-within each frame, so brightness indicates relative motion strength rather than
-absolute speed across frames.
+saturation 255, and motion magnitude as value. The script scales brightness
+within each frame using the 95th percentile of moving pixels and a minimum
+scale of one pixel per frame. Estimates at or below 0.1 pixels per frame
+appear black.
 
 ## Outputs
 
